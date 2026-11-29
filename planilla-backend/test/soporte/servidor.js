@@ -39,7 +39,8 @@ async function limpiar() {
 // Lanza el servidor sin esperar a que responda.
 function lanzar(env = {}) {
   const proceso = spawn(process.execPath, [
-    '--require', path.join(__dirname, 'reloj.js'), path.join(RAIZ, 'src', 'server.js')
+    '--require', path.join(__dirname, 'reloj.js'), '--require', path.join(__dirname, 'avisar-peticiones.js'),
+    path.join(RAIZ, 'src', 'server.js')
   ], {
     cwd: RAIZ,
     env: {

@@ -40,3 +40,32 @@ El CORS de la API acepta ahora `https://sticr.app`, `https://planilla.sticr.app`
 
 ## Dependencias nuevas
 - Ninguna.
+
+## Paso 8: quitar la transición `<etiqueta>.sticr.app`
+
+Rama `chore/quitar-transicion-comodin` desde `origin/main` (9f83c6b). En producción ya funcionan `*.planilla.sticr.app` y `planilla.sticr.app` con certificado válido, y el comodín viejo `*.sticr.app` ya no está en Railway ni en el DNS.
+
+### Qué se entrega
+- **Commit 1 (transición):**
+  - `src/cors.js`: fuera `TRANSICION_COMODIN_VIEJO`, `permitidoEnTransicion`, la línea `TRANSICIÓN` de `origenPermitido` y el `require` de `OTROS_SISTEMAS` (ya nadie lo usaba en ese archivo). Por defecto quedan solo `https://sticr.app`, `https://planilla.sticr.app`, `https://<etiqueta>.planilla.sticr.app` de un nivel y, fuera de producción, `http://localhost:<puerto>`.
+  - `src/subdominios.js`: solo el comentario de `OTROS_SISTEMAS` (ya no menciona el CORS de transición). `OTROS_SISTEMAS` y `NUNCA_CLIENTE` siguen igual.
+  - `test/unidad.test.js`: la prueba «CORS (transición)» pasa a «*.sticr.app de un nivel queda rechazado»: `demo`, `xplanilla`, `cliente9`, `cliente-1`, `posadasweet`, los 4 nombres de otros sistemas, `www`, `planilla-api`, dos niveles y `http://`. También fuera de producción.
+  - `test/seguridad.test.js`: `demo.sticr.app` y `cliente9.sticr.app` pasan a rechazados (con `xplanilla.sticr.app`); se comprueba por HTTP que no reciben `Access-Control-Allow-Origin`.
+  - `.env.example`, `README.md` y `docs/api.md`: fuera las líneas de transición.
+- **Commit 2 (prueba inestable de SIGTERM):** corrección solo en las pruebas; el código del servidor no cambia.
+
+### Prueba de SIGTERM (`ECONNRESET` bajo carga)
+- **Causa:** la prueba «las peticiones en vuelo durante SIGTERM se completan» mandaba la señal 30 ms después del evento `connect` del cliente. `connect` solo dice que el núcleo completó la conexión TCP; no que el servidor haya leído la petición. Con el event loop ocupado (bcrypt de los otros logins, más aún con la CPU cargada), el servidor podía atender SIGTERM antes de leer esas peticiones. Para Node, una conexión sin petición empezada está inactiva: `servidor.close()` y `closeIdleConnections()` la cierran (y las que seguían en la cola de `listen` se cortan al cerrar el puerto). El cliente ve `ECONNRESET`. Ese comportamiento del servidor es correcto: esa petición todavía no estaba en curso. El error estaba en la prueba, que dependía de tiempos.
+- **Corrección:** `test/soporte/avisar-peticiones.js`, una precarga de prueba (como `reloj.js`) que, con `PRUEBA_AVISAR_PETICIONES=1`, escribe una línea cada vez que el servidor HTTP empieza a atender una petición. La prueba espera a ver las 6 antes de mandar SIGTERM (máx. 10 s) y quita los 30 ms. Ahora sí comprueba lo que dice su nombre.
+- **Comprobación:** solo esa prueba, 15 veces seguidas con bucles de CPU ocupando los 2 núcleos de la máquina. **Antes: 11 de 15 fallaron con `read ECONNRESET`. Después: 0 de 15.**
+
+### Cómo se comprobó
+- `npm ci`, sin cambios en `package.json` ni en `package-lock.json`.
+- `npm test` completo contra un Postgres 16 desechable (`/var/lib/postgresql/pg-paso8-611`, puerto 55838, solo `localhost`, base `planilla_paso8_test`), con los dos commits: **115 de 115, 0 fallos, 0 omitidas**. Postgres apagado y borrado al terminar.
+- `npm audit --omit=dev`: **found 0 vulnerabilities**.
+- `grep -i transici` en `src/`, `.env.example`, `README.md` y `docs/api.md`: sin resultados.
+
+### Pendientes y riesgos
+- Si `CORS_ORIGINS` está definida en Railway (`planilla-api`), manda sobre la lista por defecto; lo revisó DevOps en el paso 0.
+- Después de desplegar: `https://crumble.sticr.app` y cualquier otro primer nivel dejan de recibir `Access-Control-Allow-Origin`. Es lo que pide el plan; ya no hay DNS para `*.sticr.app`, así que no afecta a nadie.
+- Sin PR ni merge: los abre el Project Manager. Revisan Seguridad y QA.

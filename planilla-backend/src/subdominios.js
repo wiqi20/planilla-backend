@@ -4,7 +4,7 @@ const SLUG_REGEX = /^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])$/; // 3 a 30 caracteres
 // Nombres de otros sistemas de STI (tienen sus propios nombres fijos en sticr.app, como crumble.sticr.app). Ya no
 // comparten comodín con Planilla (cada sistema usa el suyo: *.planilla.sticr.app), pero siguen sin venderse para no
 // crear direcciones que confundan, como crumble.planilla.sticr.app. GET /api/auth/direccion responde que no existen
-// (ver NUNCA_CLIENTE) y el CORS de transición los rechaza (src/cors.js).
+// (ver NUNCA_CLIENTE).
 const OTROS_SISTEMAS = ['crumble', 'crumble-admin', 'pasteleria-demo', 'pasteleria-demo-admin'];
 
 // Nombres que no se pueden vender: los usa STI, el correo, el sistema u otros sistemas de STI.
