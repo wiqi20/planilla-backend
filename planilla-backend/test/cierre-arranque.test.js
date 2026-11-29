@@ -64,12 +64,25 @@ function loginEnVuelo() {
   return { lista, respuesta };
 }
 
+// Espera a que el servidor haya empezado a atender `n` peticiones (lo avisa test/soporte/avisar-peticiones.js).
+async function esperarRecibidas(srv, n, ms = 10000) {
+  const fin = Date.now() + ms;
+  const contar = () => (srv.salida().match(/\[prueba\] petición recibida/g) || []).length;
+  while (contar() < n) {
+    if (Date.now() > fin) throw new Error(`El servidor recibió ${contar()} de ${n} peticiones:\n${srv.salida()}`);
+    await new Promise((r) => setTimeout(r, 5));
+  }
+}
+
 test('las peticiones en vuelo durante SIGTERM se completan antes de salir', opts, async () => {
-  const srv = await S.iniciarServidor({ DB_SCHEMA: ESQUEMA });
+  const srv = await S.iniciarServidor({ DB_SCHEMA: ESQUEMA, PRUEBA_AVISAR_PETICIONES: '1' });
+  const previas = (srv.salida().match(/\[prueba\] petición recibida/g) || []).length; // los /health del arranque
   // Un login cuesta ~100 ms de bcrypt: se envían varios y se manda la señal mientras se procesan.
   const enVuelo = Array.from({ length: 6 }, loginEnVuelo);
   await Promise.all(enVuelo.map((p) => p.lista));
-  await new Promise((r) => setTimeout(r, 30));
+  // Conectada no es lo mismo que en curso: con la CPU ocupada, el servidor puede no haber leído aún la petición y
+  // el cierre la trataría como conexión inactiva (ECONNRESET). Se espera a que el servidor las haya recibido todas.
+  await esperarRecibidas(srv, previas + 6);
   srv.proceso.kill('SIGTERM');
   const estados = await Promise.all(enVuelo.map((p) => p.respuesta));
   assert.deepEqual(estados, [401, 401, 401, 401, 401, 401], 'cada petición recibió su respuesta completa');
