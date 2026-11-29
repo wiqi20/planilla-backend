@@ -48,17 +48,17 @@ test('CORS: casos del plan de mover el comodín (mover-comodin.md 3.2)', () => {
   }
 });
 
-// TRANSICIÓN: quitar en el paso 8 de mover-comodin.md. Desde ese PR, *.sticr.app de un nivel pasa a rechazarse
-// (incluido https://xplanilla.sticr.app, que el plan 3.2 pide rechazar y hoy entra por la forma vieja).
-test('CORS (transición): la forma vieja *.sticr.app de un nivel sigue aceptada, salvo los otros sistemas de STI', () => {
+// Paso 8 de mover-comodin.md: la forma vieja *.sticr.app de un nivel ya no se acepta, para ningún nombre.
+test('CORS: *.sticr.app de un nivel queda rechazado (sin transición)', () => {
   const env = { NODE_ENV: 'production' };
-  for (const o of ['https://demo.sticr.app', 'https://cliente-1.sticr.app', 'https://posadasweet.sticr.app', 'https://xplanilla.sticr.app']) {
-    assert.equal(origenPermitido(o, env), true, o);
-  }
-  for (const o of ['https://crumble.sticr.app', 'https://crumble-admin.sticr.app', 'https://pasteleria-demo.sticr.app',
-    'https://pasteleria-demo-admin.sticr.app', 'https://x.posadasweet.sticr.app', 'http://demo.sticr.app']) {
+  for (const o of ['https://demo.sticr.app', 'https://xplanilla.sticr.app', 'https://cliente9.sticr.app', 'https://cliente-1.sticr.app',
+    'https://posadasweet.sticr.app', 'https://crumble.sticr.app', 'https://crumble-admin.sticr.app', 'https://pasteleria-demo.sticr.app',
+    'https://pasteleria-demo-admin.sticr.app', 'https://www.sticr.app', 'https://planilla-api.sticr.app', 'https://x.posadasweet.sticr.app',
+    'http://demo.sticr.app']) {
     assert.equal(origenPermitido(o, env), false, o);
   }
+  // Fuera de producción tampoco: solo se suma localhost.
+  assert.equal(origenPermitido('https://demo.sticr.app', { NODE_ENV: 'development' }), false);
 });
 
 test('Subdominios: posadasweet ya no está reservado; los reservados siguen rechazados', () => {
@@ -92,7 +92,7 @@ test('CORS: CORS_ORIGINS manda sobre los valores por defecto', () => {
   assert.equal(origenPermitido('https://dos.com', env), true);
   assert.equal(origenPermitido('https://planilla.sticr.app', env), false);
   assert.equal(origenPermitido('https://demo.planilla.sticr.app', env), false);
-  assert.equal(origenPermitido('https://demo.sticr.app', env), false); // tampoco la forma de transición
+  assert.equal(origenPermitido('https://demo.sticr.app', env), false); // tampoco la forma vieja
   assert.equal(origenPermitido('*', env), false);
   const exacta = { NODE_ENV: 'production', CORS_ORIGINS: 'https://planilla.sticr.app,https://demo.planilla.sticr.app' };
   assert.equal(origenPermitido('https://demo.planilla.sticr.app', exacta), true);

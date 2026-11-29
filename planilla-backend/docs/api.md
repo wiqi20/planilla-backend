@@ -21,7 +21,6 @@ Lo que no está listado aquí no existe (`404`). Hoy todo usuario de una empresa
 La API vive en `planilla-api.sticr.app`. Un navegador solo recibe `Access-Control-Allow-Origin` si la página viene de:
 
 - `https://sticr.app`, `https://planilla.sticr.app` o `https://<nombre>.planilla.sticr.app` de un solo nivel (la demo `demo.planilla.sticr.app` y las empresas de clientes).
-- **Transición** (se quita en el paso 8 de `docs/proyectos/planilla/mover-comodin.md`, repositorio STICR_landingpage): `https://<nombre>.sticr.app` de un solo nivel, salvo `crumble`, `crumble-admin`, `pasteleria-demo` y `pasteleria-demo-admin`.
 - Fuera de producción, `http://localhost:<puerto>`.
 
 Si la variable `CORS_ORIGINS` está definida, manda sobre esta lista (orígenes exactos, sin comodines). Las llamadas sin cabecera `Origin` (servidor a servidor) no pasan por CORS.

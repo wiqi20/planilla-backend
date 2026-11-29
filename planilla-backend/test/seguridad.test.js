@@ -162,14 +162,14 @@ test('CORS: origen ajeno no recibe Access-Control-Allow-Origin; los permitidos y
   assert.equal(ajeno.headers.get('access-control-allow-origin'), null);
   const preAjeno = await fetch(`${S.BASE}/api/empleados`, { method: 'OPTIONS', headers: { Origin: 'https://evil.example', 'Access-Control-Request-Method': 'GET' } });
   assert.equal(preAjeno.headers.get('access-control-allow-origin'), null);
-  // demo.sticr.app y cliente9.sticr.app: TRANSICIÓN, quitar en el paso 8 de mover-comodin.md (pasan a rechazarse).
-  for (const o of ['https://sticr.app', 'https://planilla.sticr.app', 'https://demo.planilla.sticr.app', 'https://cliente9.planilla.sticr.app',
-    'https://demo.sticr.app', 'https://cliente9.sticr.app']) {
+  for (const o of ['https://sticr.app', 'https://planilla.sticr.app', 'https://demo.planilla.sticr.app', 'https://cliente9.planilla.sticr.app']) {
     const r = await S.api('GET', '/health', { headers: { Origin: o } });
     assert.equal(r.headers.get('access-control-allow-origin'), o);
     assert.equal(r.headers.get('access-control-allow-credentials'), null);
   }
-  for (const o of ['https://crumble.sticr.app', 'https://a.b.planilla.sticr.app', 'https://planilla.sticr.app.ejemplo.com']) {
+  // Paso 8 de mover-comodin.md: la forma vieja *.sticr.app de un nivel ya no recibe permiso.
+  for (const o of ['https://crumble.sticr.app', 'https://demo.sticr.app', 'https://cliente9.sticr.app', 'https://xplanilla.sticr.app',
+    'https://a.b.planilla.sticr.app', 'https://planilla.sticr.app.ejemplo.com']) {
     const r = await S.api('GET', '/health', { headers: { Origin: o } });
     assert.equal(r.headers.get('access-control-allow-origin'), null, o);
   }
